@@ -4,9 +4,12 @@ export const storyContent = {
   opening: '你发来的消息，我都有认真接住。',
   replies: [
     { incoming: '在吗？', outgoing: '在。' },
-    { incoming: '今天有一点累。', outgoing: '我听着。' },
     { incoming: '刚刚看到一个很好玩的。', outgoing: '发来看看。' },
-    { incoming: '睡了吗？', outgoing: '还没，陪你一会儿。' },
+    { incoming: '今天有一点累。', outgoing: '我听着。' },
+    { incoming: '心情有点乱。', outgoing: '你慢慢说，我不急。' },
+    { incoming: '我又来找你啦。', outgoing: '来吧。' },
+    { incoming: '你怎么总能这么快回复？', outgoing: '可能刚好看见了。' },
+    { incoming: '睡了吗？', outgoing: '还没，你说。' },
   ],
   replyReveal: '你以为我只是刚好有空。其实，是因为消息来自你。',
   orbitLines: ['不是每一次都有很多话。', '只是你回头的时候，我总想在附近。'],
@@ -27,3 +30,5 @@ export const storyContent = {
   signature: '来自那个一直想认真回应你的人',
   easterEgg: '我不一定每次都能秒回，但看到你的消息，我会尽量认真接住。',
 } as const
+
+export const replyCount = storyContent.replies.length
