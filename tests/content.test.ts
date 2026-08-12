@@ -22,7 +22,11 @@ describe('private universe content', () => {
       '永远太远，今天刚好。',
     ])
     expect(storyContent.signature).toBe('来自那个一直想认真回应你的人')
-    expect(storyContent.easterEgg).toBe('我不一定每次都能秒回，但看到你的消息，我会尽量认真接住。')
+    expect(storyContent.easterEggLines).toEqual([
+      '我不一定每次都能秒回，',
+      '但看到你的消息，',
+      '我会尽量认真接住。',
+    ])
     const serialized = JSON.stringify(storyContent)
     expect(serialized).not.toMatch(/七夕|QIXI/)
     expect(serialized).not.toContain('TO' + 'DO')

@@ -28,7 +28,11 @@ export const storyContent = {
     '永远太远，今天刚好。',
   ],
   signature: '来自那个一直想认真回应你的人',
-  easterEgg: '我不一定每次都能秒回，但看到你的消息，我会尽量认真接住。',
+  easterEggLines: [
+    '我不一定每次都能秒回，',
+    '但看到你的消息，',
+    '我会尽量认真接住。',
+  ],
 } as const
 
 export const replyCount = storyContent.replies.length

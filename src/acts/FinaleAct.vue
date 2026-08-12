@@ -5,11 +5,13 @@ import { storyContent } from '../content/storyContent'
 import { finaleStageAt, responseCoreHoldProgress, responseCoreState, type FinaleStage } from '../experience/finaleSequence'
 import type { ParticleMode } from '../experience/types'
 
+defineProps<{ revealed: boolean }>()
 const emit = defineEmits<{
   mode: [mode: ParticleMode]
   coreProgress: [progress: number]
   coreRelease: []
   easterEgg: []
+  easterReset: []
   restart: []
 }>()
 const elapsed = ref(0)
@@ -65,6 +67,7 @@ function revealEasterEgg() {
   releaseTimer = window.setTimeout(() => emit('easterEgg'), 520)
 }
 function replayFinale() {
+  emit('easterReset')
   elapsed.value = 0
   released.value = false
   holdProgress.value = 0
@@ -113,14 +116,18 @@ onBeforeUnmount(() => {
         <p>沿途的每一次回应<br><strong>正在成为同一束光</strong></p>
         <button class="skip-link" @click="jumpTo(6100)">看最后的话</button>
       </div>
-      <div v-else key="copy" class="final-copy" :class="`core-${coreState}`" :style="{ '--core-scale': 1 + holdProgress * 0.18, '--core-glow': 0.45 + holdProgress * 0.55, '--core-speed': `${3.8 - holdProgress * 2.2}s` }">
+      <div v-else key="copy" class="final-copy" :class="[`core-${coreState}`, { 'message-revealed': revealed }]" :style="{ '--core-scale': 1 + holdProgress * 0.18, '--core-glow': 0.45 + holdProgress * 0.55, '--core-speed': `${3.8 - holdProgress * 2.2}s` }">
         <p v-for="(line, index) in storyContent.finalLines" :key="line" :style="{ animationDelay: `${index * 0.72}s` }" :class="{ hero: index === 2 }">{{ line }}</p>
         <small>{{ storyContent.signature }}</small>
         <div v-if="released" class="core-release-wave" aria-hidden="true"></div>
+        <div v-if="revealed" class="core-settling-dust" aria-hidden="true"><i v-for="index in 18" :key="index"></i></div>
         <button class="brightest-star response-core-trigger" :style="{ '--hold': `${holdProgress * 360}deg` }" aria-label="长按这颗为你亮着的星查看隐藏留言" @pointerdown="startHold" @pointerup="cancelHold" @pointerleave="cancelHold" @pointercancel="cancelHold"><i></i><span>✦</span></button>
-        <span class="hold-tip">长按这颗为你亮着的星</span>
+        <span v-if="!revealed" class="hold-tip">长按这颗为你亮着的星</span>
+        <div v-if="revealed" class="core-message" role="status" aria-live="polite">
+          <p v-for="(line, index) in storyContent.easterEggLines" :key="line" :style="{ '--line-index': index }">{{ line }}</p>
+        </div>
         <div class="final-actions"><button @click="replayFinale">再看一次结尾</button><button @click="emit('restart')">从头开始</button></div>
-        <InteractionHint :idle-since="idleSince" instruction="星光里还藏着一句话" strong-instruction="长按这颗为你亮着的星" auto-label="打开藏在星光里的话" @assist="revealEasterEgg" />
+        <InteractionHint v-if="!revealed" :idle-since="idleSince" instruction="星光里还藏着一句话" strong-instruction="长按这颗为你亮着的星" auto-label="打开藏在星光里的话" @assist="revealEasterEgg" />
       </div>
     </Transition>
   </section>

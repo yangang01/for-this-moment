@@ -22,7 +22,7 @@ import {
 } from '../experience/experienceMachine'
 import { restoreExperience } from '../experience/experiencePersistence'
 import type { Act, ParticleMode } from '../experience/types'
-import { replyCount, storyContent } from '../content/storyContent'
+import { replyCount } from '../content/storyContent'
 import { AmbientAudio } from '../audio/AmbientAudio'
 import { SongAudio } from '../audio/SongAudio'
 
@@ -162,12 +162,7 @@ onBeforeUnmount(() => {
       <OrbitAct v-else-if="state.act === 'orbit'" key="orbit" @freeze="freezeUniverse" @complete="finishOrbit" />
       <ConfessionAct v-else-if="state.act === 'confession'" key="confession" @lock="lockStar" @repair="repair" />
       <DeclarationAct v-else-if="state.act === 'declaration'" key="declaration" @sent="declarationSent" @complete="finishDeclaration" />
-      <FinaleAct v-else key="finale" @mode="setMode" @core-progress="setCoreProgress" @core-release="releaseCore" @easter-egg="showEasterEgg" @restart="restart" />
-    </Transition>
-    <Transition name="easter-fade">
-      <div v-if="state.easterEggVisible" class="easter-layer" role="dialog" aria-modal="true" aria-label="隐藏在星光里的话">
-        <div class="easter-card"><span>隐藏在星光里的话</span><p>{{ storyContent.easterEgg }}</p><button @click="hideEasterEgg">收好这句话</button></div>
-      </div>
+      <FinaleAct v-else key="finale" :revealed="state.easterEggVisible" @mode="setMode" @core-progress="setCoreProgress" @core-release="releaseCore" @easter-egg="showEasterEgg" @easter-reset="hideEasterEgg" @restart="restart" />
     </Transition>
     <div class="landscape-hint">把手机竖起来，星光会更完整</div>
   </main>
