@@ -19,7 +19,7 @@ export class AmbientAudio {
   private replyNote = 0
   private coreBucket = 0
   private readonly timers = new Set<ReturnType<typeof setTimeout>>()
-  private readonly replyMotif = [659.25, 783.99, 880, 987.77]
+  private readonly replyMotif = [659.25, 698.46, 783.99, 880, 987.77, 1046.5, 1174.66]
 
   constructor(
     private readonly createContext: () => AudioContextLike = () => new AudioContext(),
@@ -92,6 +92,11 @@ export class AmbientAudio {
     this.replyNote += 1
     this.tone(note, 0.52, 0.08, 0, 'triangle')
     this.tone(note * 2, 0.34, 0.025, 0.05)
+  }
+  completeReplySequence() {
+    ;[523.25, 659.25, 783.99].forEach((note, index) =>
+      this.tone(note, 0.9, 0.035, index * 0.05, index === 0 ? 'triangle' : 'sine'),
+    )
   }
   orbitFreeze() { this.tone(246.9, 0.7, 0.055); this.tone(370, 0.65, 0.035, 0.08) }
   deviation() {
