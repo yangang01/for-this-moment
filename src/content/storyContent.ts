@@ -1,0 +1,29 @@
+export const storyContent = {
+  title: '给此刻的你',
+  openingMessage: '在吗？',
+  opening: '你发来的消息，我都有认真接住。',
+  replies: [
+    { incoming: '在吗？', outgoing: '在。' },
+    { incoming: '今天有一点累。', outgoing: '我听着。' },
+    { incoming: '刚刚看到一个很好玩的。', outgoing: '发来看看。' },
+    { incoming: '睡了吗？', outgoing: '还没，陪你一会儿。' },
+  ],
+  replyReveal: '你以为我只是刚好有空。其实，是因为消息来自你。',
+  orbitLines: ['不是每一次都有很多话。', '只是你回头的时候，我总想在附近。'],
+  deviationLines: [
+    '我以为我只是不高兴。',
+    '后来才发现，我会在意你看向谁。',
+    '你那时还不知道。',
+    '连我自己也不太敢承认。',
+    '直到那天，我说了喜欢你。',
+  ],
+  declaration: '我喜欢你',
+  declarationAfter: ['喜欢是真的。', '现实也是真的。'],
+  finalLines: [
+    '我不知道我们会走到哪一天。',
+    '但至少现在，每一次喜欢你，我都没有敷衍。',
+    '永远太远，今天刚好。',
+  ],
+  signature: '来自那个一直想认真回应你的人',
+  easterEgg: '我不一定每次都能秒回，但看到你的消息，我会尽量认真接住。',
+} as const
