@@ -36,6 +36,17 @@ export class SongAudio {
     return audio
   }
 
+  async startBackground() {
+    const audio = this.ensureAudio()
+    if (!this.started) {
+      audio.currentTime = 0
+      audio.loop = true
+      this.started = true
+      await audio.play().catch(() => undefined)
+    }
+    this.fadeTo(0.1, 1400)
+  }
+
   async enterConfession() {
     const audio = this.ensureAudio()
     if (!this.started) {
