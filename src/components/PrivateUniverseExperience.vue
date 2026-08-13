@@ -68,7 +68,9 @@ watch(state, (value) => {
 async function ensureAudio() {
   if (audioStarted.value) return
   audioStarted.value = true
+  const songStarted = song.startBackground()
   await audio.start()
+  await songStarted
   audio.setMuted(muted.value)
   song.setMuted(muted.value)
   if (state.value.act === 'confession' || state.value.act === 'declaration' || state.value.act === 'finale') {

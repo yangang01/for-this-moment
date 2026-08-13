@@ -23,6 +23,19 @@ describe('song audio', () => {
     expect(createAudio).not.toHaveBeenCalled()
   })
 
+  it('starts the full song quietly and loops after the first interaction', async () => {
+    const { audio, createAudio } = harness()
+    const song = new SongAudio('./audio/special-person.mp3', createAudio)
+
+    await song.startBackground()
+
+    expect(audio.src).toBe('./audio/special-person.mp3')
+    expect(audio.currentTime).toBe(0)
+    expect(audio.loop).toBe(true)
+    expect(audio.play).toHaveBeenCalledOnce()
+    expect(song.targetVolume).toBe(0.1)
+  })
+
   it('starts from the selected excerpt and follows cinematic stage volumes', async () => {
     const { audio, createAudio } = harness()
     const song = new SongAudio('./audio/special-person.mp3', createAudio)
