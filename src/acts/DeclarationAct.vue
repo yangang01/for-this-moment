@@ -8,6 +8,8 @@ const emit = defineEmits<{ sent: []; complete: [] }>()
 const text = ref('')
 const ready = ref(false)
 const sent = ref(false)
+const continueReady = ref(false)
+const continued = ref(false)
 const idleSince = ref(Date.now())
 const startY = ref(0)
 let frame = 0
@@ -29,7 +31,14 @@ function send() {
   sent.value = true
   navigator.vibrate?.([12, 40, 18])
   emit('sent')
-  completionTimer = globalThis.setTimeout(() => emit('complete'), 1800)
+  const settleDelay = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1800
+  completionTimer = globalThis.setTimeout(() => { continueReady.value = true }, settleDelay)
+}
+
+function continueStory() {
+  if (!continueReady.value || continued.value) return
+  continued.value = true
+  emit('complete')
 }
 
 function pointerDown(event: PointerEvent) { startY.value = event.clientY }
@@ -59,6 +68,7 @@ onBeforeUnmount(() => {
         <p v-for="line in storyContent.declarationAfter" :key="line">{{ line }}</p>
       </div>
     </Transition>
+    <button v-if="continueReady" type="button" class="story-continue declaration-continue" :disabled="continued" @click="continueStory">看看最后的心意</button>
     <InteractionHint v-if="ready && !sent" :idle-since="idleSince" instruction="这句话已经写好了" strong-instruction="向上滑动，把它送出去" auto-label="发送这句话" @assist="send" />
   </section>
 </template>

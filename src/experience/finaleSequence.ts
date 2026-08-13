@@ -1,7 +1,17 @@
 export type FinaleStage = 'collapse' | 'flower' | 'core' | 'copy'
 
-export const finaleStageAt = (elapsedMs: number): FinaleStage =>
-  elapsedMs >= 6100 ? 'copy' : elapsedMs >= 3300 ? 'core' : elapsedMs >= 900 ? 'flower' : 'collapse'
+const stageMinimumMs: Record<FinaleStage, number> = {
+  collapse: 900,
+  flower: 1300,
+  core: 1500,
+  copy: 0,
+}
+
+export const finaleStageReadyAt = (stage: FinaleStage, elapsedMs: number) =>
+  elapsedMs >= stageMinimumMs[stage]
+
+export const nextFinaleStage = (stage: FinaleStage): FinaleStage =>
+  stage === 'collapse' ? 'flower' : stage === 'flower' ? 'core' : 'copy'
 
 export const responseCoreHoldProgress = (elapsedMs: number, durationMs = 1500) =>
   Math.max(0, Math.min(1, elapsedMs / Math.max(1, durationMs)))

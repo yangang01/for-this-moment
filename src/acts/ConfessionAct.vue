@@ -8,6 +8,9 @@ type RepairPayload = { index: number; completedCount: number }
 const emit = defineEmits<{ lock: [payload: RepairPayload]; repair: [payload: RepairPayload] }>()
 const board = ref<HTMLElement | null>(null)
 const complete = ref(false)
+const continueReady = ref(false)
+const continued = ref(false)
+const pendingCompletion = ref<RepairPayload | null>(null)
 const active = ref<number | null>(null)
 const miss = ref(false)
 const returning = ref<number | null>(null)
@@ -87,8 +90,16 @@ function lockStar(index: number) {
   if (payload.completedCount < 5) emit('repair', payload)
   else {
     complete.value = true
-    later(1800, () => emit('repair', payload))
+    pendingCompletion.value = payload
+    const settleDelay = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1800
+    later(settleDelay, () => { continueReady.value = true })
   }
+}
+
+function continueStory() {
+  if (!continueReady.value || continued.value || !pendingCompletion.value) return
+  continued.value = true
+  emit('repair', pendingCompletion.value)
 }
 
 function assist() {
@@ -121,6 +132,7 @@ onBeforeUnmount(() => {
     </div>
     <p v-if="miss" class="repair-miss">沿着亮起的方向再靠近一点</p>
     <div v-if="complete" class="repair-chain" aria-hidden="true"><i v-for="index in 5" :key="index"></i></div>
+    <button v-if="continueReady" type="button" class="story-continue confession-continue" :disabled="continued" @click="continueStory">把这句话说出口</button>
     <InteractionHint v-if="!complete && active === null" :idle-since="idleSince" instruction="星轨正在等待修复" strong-instruction="拖动白色星星，靠近金色编号" auto-label="送回一颗星" @assist="assist" />
   </section>
 </template>
