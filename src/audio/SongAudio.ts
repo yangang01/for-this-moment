@@ -48,7 +48,7 @@ export class SongAudio {
 
   enterDeclaration() { this.fadeTo(0.22, 1100) }
   enterFinale() { this.fadeTo(0.31, 1500) }
-  duckForMessage() { this.fadeTo(0.12, 420) }
+  duckForMessage() { this.fadeTo(0.11, 420) }
   restoreFinale() { if (this.started) this.fadeTo(0.26, 700) }
 
   private fadeTo(volume: number, durationMs: number) {

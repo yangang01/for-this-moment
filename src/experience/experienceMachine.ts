@@ -1,4 +1,5 @@
 import type { ExperienceState } from './types'
+import { replyCount } from '../content/storyContent'
 
 export const createExperience = (): ExperienceState => ({
   act: 'opening',
@@ -16,9 +17,14 @@ export const advance = beginStory
 
 export const recordReply = (state: ExperienceState): ExperienceState => {
   if (state.act !== 'replies') return state
-  const replyIndex = Math.min(4, state.replyIndex + 1)
-  return { ...state, replyIndex, act: replyIndex === 4 ? 'orbit' : state.act }
+  const replyIndex = Math.min(replyCount, state.replyIndex + 1)
+  return { ...state, replyIndex }
 }
+
+export const completeReplies = (state: ExperienceState): ExperienceState =>
+  state.act === 'replies' && state.replyIndex === replyCount
+    ? { ...state, act: 'orbit' }
+    : state
 
 export const completeOrbit = (state: ExperienceState): ExperienceState =>
   state.act === 'orbit' ? { ...state, orbitHeld: true, act: 'confession' } : state

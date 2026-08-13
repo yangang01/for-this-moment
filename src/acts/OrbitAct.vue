@@ -8,6 +8,8 @@ const emit = defineEmits<{ freeze: [value: boolean]; complete: [] }>()
 const progress = ref(0)
 const holding = ref(false)
 const revealed = ref(false)
+const continueReady = ref(false)
+const continued = ref(false)
 const idleSince = ref(Date.now())
 let frame = 0
 let releaseTimer: ReturnType<typeof setTimeout> | undefined
@@ -43,10 +45,17 @@ function reveal() {
   revealed.value = true
   emit('freeze', true)
   navigator.vibrate?.([12, 45, 12])
+  const settleDelay = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 700
   releaseTimer = globalThis.setTimeout(() => {
     emit('freeze', false)
-    emit('complete')
-  }, 1100)
+    continueReady.value = true
+  }, settleDelay)
+}
+
+function continueStory() {
+  if (!continueReady.value || continued.value) return
+  continued.value = true
+  emit('complete')
 }
 
 onBeforeUnmount(() => {
@@ -72,6 +81,7 @@ onBeforeUnmount(() => {
         <p v-for="line in storyContent.orbitLines" :key="line">{{ line }}</p>
       </div>
     </Transition>
+    <button v-if="continueReady" type="button" class="story-continue orbit-continue" :disabled="continued" @click="continueStory">继续往前</button>
     <InteractionHint v-if="!holding && !revealed" :idle-since="idleSince" instruction="那束光还在绕着她走" strong-instruction="长按中央，让时间停下来" auto-label="替我停住这一刻" @assist="reveal" />
   </section>
 </template>

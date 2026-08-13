@@ -2,21 +2,24 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import InteractionHint from '../components/InteractionHint.vue'
 import { storyContent } from '../content/storyContent'
-import { finaleStageAt, responseCoreHoldProgress, responseCoreState, type FinaleStage } from '../experience/finaleSequence'
+import { finaleStageReadyAt, nextFinaleStage, responseCoreHoldProgress, responseCoreState, type FinaleStage } from '../experience/finaleSequence'
 import type { ParticleMode } from '../experience/types'
 
+defineProps<{ revealed: boolean }>()
 const emit = defineEmits<{
   mode: [mode: ParticleMode]
   coreProgress: [progress: number]
   coreRelease: []
   easterEgg: []
+  easterReset: []
   restart: []
 }>()
-const elapsed = ref(0)
+const stage = ref<FinaleStage>('collapse')
+const stageElapsed = ref(0)
+const stageReady = ref(false)
 const holdProgress = ref(0)
 const released = ref(false)
 const idleSince = ref(Date.now())
-const stage = computed(() => finaleStageAt(elapsed.value))
 const coreState = computed(() => responseCoreState(holdProgress.value))
 const emittedStages = new Set<FinaleStage>()
 let frame = 0
@@ -26,12 +29,21 @@ let releaseTimer = 0
 
 function tick(now: number) {
   if (!lastFrame) lastFrame = now
-  if (!document.hidden) elapsed.value += Math.min(80, now - lastFrame)
+  if (!document.hidden && stage.value !== 'copy') {
+    stageElapsed.value += Math.min(80, now - lastFrame)
+    const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    if (reducedMotion || finaleStageReadyAt(stage.value, stageElapsed.value)) stageReady.value = true
+  }
   lastFrame = now
   frame = requestAnimationFrame(tick)
 }
 
-function jumpTo(time: number) { elapsed.value = Math.max(elapsed.value, time) }
+function continueFinale() {
+  if (!stageReady.value || stage.value === 'copy') return
+  stage.value = nextFinaleStage(stage.value)
+  stageElapsed.value = 0
+  stageReady.value = stage.value === 'copy'
+}
 
 function holdTick(start: number) {
   holdProgress.value = responseCoreHoldProgress(performance.now() - start)
@@ -65,7 +77,10 @@ function revealEasterEgg() {
   releaseTimer = window.setTimeout(() => emit('easterEgg'), 520)
 }
 function replayFinale() {
-  elapsed.value = 0
+  emit('easterReset')
+  stage.value = 'collapse'
+  stageElapsed.value = 0
+  stageReady.value = false
   released.value = false
   holdProgress.value = 0
   emit('coreProgress', 0)
@@ -97,12 +112,12 @@ onBeforeUnmount(() => {
       <div v-if="stage === 'collapse'" key="collapse" class="collapse-stage">
         <div class="collapse-core" aria-hidden="true"><i v-for="index in 8" :key="index"></i></div>
         <p>那些被接住的消息<br><strong>正在回到同一个地方</strong></p>
-        <button class="skip-link" @click="jumpTo(900)">让它绽放</button>
+        <button v-if="stageReady" class="story-continue" @click="continueFinale">让它绽放</button>
       </div>
       <div v-else-if="stage === 'flower'" key="flower" class="flower-stage">
         <div class="cinematic-flower" aria-hidden="true"><i v-for="index in 18" :key="index"></i><b>✦</b></div>
         <p>不是节日才会盛开<br><strong>是因为这些心意，终于有了形状</strong></p>
-        <button class="skip-link" @click="jumpTo(3300)">接住这些星光</button>
+        <button v-if="stageReady" class="story-continue" @click="continueFinale">接住这些星光</button>
       </div>
       <div v-else-if="stage === 'core'" key="core" class="core-stage">
         <div class="response-core-scene" aria-hidden="true">
@@ -111,16 +126,20 @@ onBeforeUnmount(() => {
           <div class="core-fragments"><span>在。</span><span>我听着。</span><span>陪你一会儿。</span></div>
         </div>
         <p>沿途的每一次回应<br><strong>正在成为同一束光</strong></p>
-        <button class="skip-link" @click="jumpTo(6100)">看最后的话</button>
+        <button v-if="stageReady" class="story-continue" @click="continueFinale">看最后的话</button>
       </div>
-      <div v-else key="copy" class="final-copy" :class="`core-${coreState}`" :style="{ '--core-scale': 1 + holdProgress * 0.18, '--core-glow': 0.45 + holdProgress * 0.55, '--core-speed': `${3.8 - holdProgress * 2.2}s` }">
+      <div v-else key="copy" class="final-copy" :class="[`core-${coreState}`, { 'message-revealed': revealed }]" :style="{ '--core-scale': 1 + holdProgress * 0.18, '--core-glow': 0.45 + holdProgress * 0.55, '--core-speed': `${3.8 - holdProgress * 2.2}s` }">
         <p v-for="(line, index) in storyContent.finalLines" :key="line" :style="{ animationDelay: `${index * 0.72}s` }" :class="{ hero: index === 2 }">{{ line }}</p>
         <small>{{ storyContent.signature }}</small>
         <div v-if="released" class="core-release-wave" aria-hidden="true"></div>
+        <div v-if="revealed" class="core-settling-dust" aria-hidden="true"><i v-for="index in 18" :key="index"></i></div>
         <button class="brightest-star response-core-trigger" :style="{ '--hold': `${holdProgress * 360}deg` }" aria-label="长按这颗为你亮着的星查看隐藏留言" @pointerdown="startHold" @pointerup="cancelHold" @pointerleave="cancelHold" @pointercancel="cancelHold"><i></i><span>✦</span></button>
-        <span class="hold-tip">长按这颗为你亮着的星</span>
+        <span v-if="!revealed" class="hold-tip">长按这颗为你亮着的星</span>
+        <div v-if="revealed" class="core-message" role="status" aria-live="polite">
+          <p v-for="(line, index) in storyContent.easterEggLines" :key="line" :style="{ '--line-index': index }">{{ line }}</p>
+        </div>
         <div class="final-actions"><button @click="replayFinale">再看一次结尾</button><button @click="emit('restart')">从头开始</button></div>
-        <InteractionHint :idle-since="idleSince" instruction="星光里还藏着一句话" strong-instruction="长按这颗为你亮着的星" auto-label="打开藏在星光里的话" @assist="revealEasterEgg" />
+        <InteractionHint v-if="!revealed" :idle-since="idleSince" instruction="星光里还藏着一句话" strong-instruction="长按这颗为你亮着的星" auto-label="打开藏在星光里的话" @assist="revealEasterEgg" />
       </div>
     </Transition>
   </section>

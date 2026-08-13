@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   beginStory,
+  completeReplies,
   completeOrbit,
   createExperience,
   recordReply,
@@ -8,6 +9,7 @@ import {
   sendDeclaration,
   unlockEasterEgg,
 } from '../src/experience/experienceMachine'
+import { replyCount } from '../src/content/storyContent'
 import {
   createCompanionOrbitPoints,
   createDeclarationPoints,
@@ -23,14 +25,16 @@ import {
 describe('private universe experience machine', () => {
   it('advances through all six chapters', () => {
     let state = beginStory(createExperience())
-    for (let index = 0; index < 4; index += 1) state = recordReply(state)
+    for (let index = 0; index < replyCount; index += 1) state = recordReply(state)
+    expect(state).toMatchObject({ act: 'replies', replyIndex: 7 })
+    state = completeReplies(state)
     state = completeOrbit(state)
     for (let index = 0; index < 5; index += 1) state = repairStar(state)
     state = sendDeclaration(state)
     state = unlockEasterEgg(state)
     expect(state).toMatchObject({
       act: 'finale',
-      replyIndex: 4,
+      replyIndex: 7,
       repairedStars: 5,
       orbitHeld: true,
       declarationSent: true,
@@ -48,7 +52,11 @@ describe('private universe experience machine', () => {
 
   it('requires orbit completion before deviation and ignores repeated completion', () => {
     let state = beginStory(createExperience())
-    for (let index = 0; index < 4; index += 1) state = recordReply(state)
+    for (let index = 0; index < replyCount - 1; index += 1) state = recordReply(state)
+    expect(completeReplies(state)).toBe(state)
+    state = recordReply(state)
+    expect(state).toMatchObject({ act: 'replies', replyIndex: 7 })
+    state = completeReplies(state)
     expect(state.act).toBe('orbit')
     expect(repairStar(state)).toBe(state)
     const confession = completeOrbit(state)

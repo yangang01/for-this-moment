@@ -77,6 +77,18 @@ describe('ambient audio', () => {
     expect(factory).toHaveBeenCalledOnce()
   })
 
+  it('plays seven distinct reply notes and a closing chord', async () => {
+    const { oscillator, factory } = createAudioHarness()
+    const audio = new AmbientAudio(factory)
+    await audio.start()
+    for (let index = 0; index < 7; index += 1) audio.instantReply()
+    audio.completeReplySequence()
+    const frequencies = oscillator.frequency.setValueAtTime.mock.calls.map(([frequency]) => frequency)
+    expect(new Set(frequencies.filter((frequency) => frequency >= 600)).size).toBeGreaterThanOrEqual(7)
+    expect(frequencies).toEqual(expect.arrayContaining([523.25, 659.25, 783.99]))
+    expect(factory).toHaveBeenCalledOnce()
+  })
+
   it('lowers the procedural score beneath a vocal soundtrack', async () => {
     const { gain, factory } = createAudioHarness()
     const audio = new AmbientAudio(factory)

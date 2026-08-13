@@ -13,6 +13,7 @@ import {
   beginStory,
   closeEasterEgg,
   completeOrbit,
+  completeReplies,
   createExperience,
   recordReply,
   repairStar,
@@ -21,7 +22,7 @@ import {
 } from '../experience/experienceMachine'
 import { restoreExperience } from '../experience/experiencePersistence'
 import type { Act, ParticleMode } from '../experience/types'
-import { storyContent } from '../content/storyContent'
+import { replyCount } from '../content/storyContent'
 import { AmbientAudio } from '../audio/AmbientAudio'
 import { SongAudio } from '../audio/SongAudio'
 
@@ -54,7 +55,7 @@ const audio = new AmbientAudio()
 const song = new SongAudio('./audio/special-person.mp3')
 const actNumber = computed(() => numberByAct[state.value.act])
 const sceneProgress = computed(() => {
-  if (state.value.act === 'replies') return state.value.replyIndex / 4
+  if (state.value.act === 'replies') return state.value.replyIndex / replyCount
   if (state.value.act === 'confession') return state.value.repairedStars / 5
   if (state.value.act === 'opening') return 0
   return 1
@@ -78,7 +79,16 @@ async function ensureAudio() {
   }
 }
 function begin() { state.value = beginStory(state.value); particleMode.value = 'messageOrbit'; audio.messageArrive() }
-function reply() { audio.instantReply(); state.value = recordReply(state.value); if (state.value.act === 'orbit') particleMode.value = 'companionOrbit' }
+function reply() {
+  const completing = state.value.act === 'replies' && state.value.replyIndex === replyCount - 1
+  audio.instantReply()
+  state.value = recordReply(state.value)
+  if (completing) audio.completeReplySequence()
+}
+function finishReplies() {
+  state.value = completeReplies(state.value)
+  particleMode.value = 'companionOrbit'
+}
 function freezeUniverse(value: boolean) { if (value && !frozen.value) audio.orbitFreeze(); frozen.value = value }
 function finishOrbit() {
   state.value = completeOrbit(state.value)
@@ -148,16 +158,11 @@ onBeforeUnmount(() => {
     <ProgressDots :current="actNumber" />
     <Transition name="act-shift" mode="out-in">
       <OpeningAct v-if="state.act === 'opening'" key="opening" @complete="begin" />
-      <ReplyAct v-else-if="state.act === 'replies'" key="replies" :index="state.replyIndex" @reply="reply" />
+      <ReplyAct v-else-if="state.act === 'replies'" key="replies" :index="state.replyIndex" @reply="reply" @complete="finishReplies" />
       <OrbitAct v-else-if="state.act === 'orbit'" key="orbit" @freeze="freezeUniverse" @complete="finishOrbit" />
       <ConfessionAct v-else-if="state.act === 'confession'" key="confession" @lock="lockStar" @repair="repair" />
       <DeclarationAct v-else-if="state.act === 'declaration'" key="declaration" @sent="declarationSent" @complete="finishDeclaration" />
-      <FinaleAct v-else key="finale" @mode="setMode" @core-progress="setCoreProgress" @core-release="releaseCore" @easter-egg="showEasterEgg" @restart="restart" />
-    </Transition>
-    <Transition name="easter-fade">
-      <div v-if="state.easterEggVisible" class="easter-layer" role="dialog" aria-modal="true" aria-label="隐藏在星光里的话">
-        <div class="easter-card"><span>隐藏在星光里的话</span><p>{{ storyContent.easterEgg }}</p><button @click="hideEasterEgg">收好这句话</button></div>
-      </div>
+      <FinaleAct v-else key="finale" :revealed="state.easterEggVisible" @mode="setMode" @core-progress="setCoreProgress" @core-release="releaseCore" @easter-egg="showEasterEgg" @easter-reset="hideEasterEgg" @restart="restart" />
     </Transition>
     <div class="landscape-hint">把手机竖起来，星光会更完整</div>
   </main>

@@ -38,7 +38,7 @@ describe('song audio', () => {
     song.enterFinale()
     expect(song.targetVolume).toBe(0.31)
     song.duckForMessage()
-    expect(song.targetVolume).toBe(0.12)
+    expect(song.targetVolume).toBe(0.11)
   })
 
   it('shares mute, visibility, resume and restart behavior', async () => {

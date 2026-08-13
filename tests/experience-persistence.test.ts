@@ -12,4 +12,11 @@ describe('experience persistence', () => {
     const state = { ...createExperience(), act: 'confession' as const, replyIndex: 4, orbitHeld: true }
     expect(restoreExperience(JSON.stringify(state))).toEqual(state)
   })
+
+  it('accepts the expanded reply range and rejects values beyond it', () => {
+    const valid = { ...createExperience(), act: 'replies' as const, replyIndex: 7 }
+    const invalid = { ...valid, replyIndex: 8 }
+    expect(restoreExperience(JSON.stringify(valid))).toEqual(valid)
+    expect(restoreExperience(JSON.stringify(invalid))).toEqual(createExperience())
+  })
 })
