@@ -3,9 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import InteractionHint from '../components/InteractionHint.vue'
 import { storyContent } from '../content/storyContent'
 import { finaleStageReadyAt, nextFinaleStage, responseCoreHoldProgress, responseCoreState, type FinaleStage } from '../experience/finaleSequence'
+import { collectPrivateReply, createPrivateReplyState, revealPrivateReply, reopenPrivateReply } from '../experience/privateReplyState'
 import type { ParticleMode } from '../experience/types'
 
-defineProps<{ revealed: boolean }>()
+const props = defineProps<{ revealed: boolean }>()
 const emit = defineEmits<{
   mode: [mode: ParticleMode]
   coreProgress: [progress: number]
@@ -19,6 +20,7 @@ const stageElapsed = ref(0)
 const stageReady = ref(false)
 const holdProgress = ref(0)
 const released = ref(false)
+const privateReply = ref(createPrivateReplyState(props.revealed))
 const idleSince = ref(Date.now())
 const coreState = computed(() => responseCoreState(holdProgress.value))
 const emittedStages = new Set<FinaleStage>()
@@ -82,11 +84,26 @@ function replayFinale() {
   stageElapsed.value = 0
   stageReady.value = false
   released.value = false
+  privateReply.value = createPrivateReplyState(false)
   holdProgress.value = 0
   emit('coreProgress', 0)
   emittedStages.clear()
   idleSince.value = Date.now()
 }
+
+function collectReply() {
+  privateReply.value = collectPrivateReply(privateReply.value)
+}
+
+function reopenReply() {
+  privateReply.value = reopenPrivateReply(privateReply.value)
+}
+
+watch(() => props.revealed, (value) => {
+  privateReply.value = value
+    ? revealPrivateReply(privateReply.value)
+    : createPrivateReplyState(false)
+})
 
 watch(stage, (value) => {
   if (emittedStages.has(value)) return
@@ -128,18 +145,33 @@ onBeforeUnmount(() => {
         <p>沿途的每一次回应<br><strong>正在成为同一束光</strong></p>
         <button v-if="stageReady" class="story-continue" @click="continueFinale">看最后的话</button>
       </div>
-      <div v-else key="copy" class="final-copy" :class="[`core-${coreState}`, { 'message-revealed': revealed }]" :style="{ '--core-scale': 1 + holdProgress * 0.18, '--core-glow': 0.45 + holdProgress * 0.55, '--core-speed': `${3.8 - holdProgress * 2.2}s` }">
-        <p v-for="(line, index) in storyContent.finalLines" :key="line" :style="{ animationDelay: `${index * 0.72}s` }" :class="{ hero: index === 2 }">{{ line }}</p>
-        <small>{{ storyContent.signature }}</small>
-        <div v-if="released" class="core-release-wave" aria-hidden="true"></div>
-        <div v-if="revealed" class="core-settling-dust" aria-hidden="true"><i v-for="index in 18" :key="index"></i></div>
-        <button class="brightest-star response-core-trigger" :style="{ '--hold': `${holdProgress * 360}deg` }" aria-label="长按这颗为你亮着的星查看隐藏留言" @pointerdown="startHold" @pointerup="cancelHold" @pointerleave="cancelHold" @pointercancel="cancelHold"><i></i><span>✦</span></button>
-        <span v-if="!revealed" class="hold-tip">长按这颗为你亮着的星</span>
-        <div v-if="revealed" class="core-message" role="status" aria-live="polite">
-          <p v-for="(line, index) in storyContent.easterEggLines" :key="line" :style="{ '--line-index': index }">{{ line }}</p>
+      <div v-else key="copy" class="final-copy" :class="[`core-${coreState}`, { 'message-revealed': privateReply.revealed, 'message-collected': privateReply.collected }]" :style="{ '--core-scale': 1 + holdProgress * 0.18, '--core-glow': 0.45 + holdProgress * 0.55, '--core-speed': `${3.8 - holdProgress * 2.2}s` }">
+        <div v-if="!privateReply.revealed" class="public-finale">
+          <p v-for="(line, index) in storyContent.finalLines" :key="line" :style="{ animationDelay: `${index * 0.72}s` }" :class="{ hero: index === 2 }">{{ line }}</p>
+          <small>{{ storyContent.signature }}</small>
+          <div v-if="released" class="core-release-wave" aria-hidden="true"></div>
+          <button class="brightest-star response-core-trigger" :style="{ '--hold': `${holdProgress * 360}deg` }" aria-label="长按这颗为你亮着的星查看隐藏留言" @pointerdown="startHold" @pointerup="cancelHold" @pointerleave="cancelHold" @pointercancel="cancelHold"><i></i><span>✦</span></button>
+          <span class="hold-tip">长按这颗为你亮着的星</span>
+          <div class="final-actions"><button @click="replayFinale">再看一次结尾</button><button @click="emit('restart')">从头开始</button></div>
+          <InteractionHint :idle-since="idleSince" instruction="星光里还藏着一句话" strong-instruction="长按这颗为你亮着的星" auto-label="打开藏在星光里的话" @assist="revealEasterEgg" />
         </div>
-        <div class="final-actions"><button @click="replayFinale">再看一次结尾</button><button @click="emit('restart')">从头开始</button></div>
-        <InteractionHint v-if="!revealed" :idle-since="idleSince" instruction="星光里还藏着一句话" strong-instruction="长按这颗为你亮着的星" auto-label="打开藏在星光里的话" @assist="revealEasterEgg" />
+        <div v-else-if="!privateReply.collected" class="private-reply" role="status" aria-live="polite">
+          <div class="private-reply-star" aria-hidden="true"><i></i><span>✦</span></div>
+          <small>{{ storyContent.privateReplyLabel }}</small>
+          <div class="private-reply-copy">
+            <p v-for="(line, index) in storyContent.easterEggLines" :key="line" :style="{ '--line-index': index }" :class="{ emphasis: index === 2 }">{{ line }}</p>
+          </div>
+          <div class="private-reply-actions">
+            <button @click="collectReply">{{ storyContent.collectReplyLabel }}</button>
+            <button @click="emit('restart')">从头开始</button>
+          </div>
+        </div>
+        <div v-else class="collected-reply">
+          <div class="collecting-beams" aria-hidden="true"><i v-for="index in 3" :key="index"></i></div>
+          <button class="collected-star" aria-label="重新打开藏在星光里的话" @click="reopenReply">✦</button>
+          <p>{{ storyContent.collectedReplyLabel }}</p>
+          <button class="restart-after-collect" @click="emit('restart')">从头开始</button>
+        </div>
       </div>
     </Transition>
   </section>

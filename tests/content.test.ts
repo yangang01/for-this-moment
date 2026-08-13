@@ -27,6 +27,9 @@ describe('private universe content', () => {
       '但看到你的消息，',
       '我会尽量认真接住。',
     ])
+    expect(storyContent.privateReplyLabel).toBe('只给你看的最后一句')
+    expect(storyContent.collectReplyLabel).toBe('收好这句话')
+    expect(storyContent.collectedReplyLabel).toBe('这句话，会留在这里')
     const serialized = JSON.stringify(storyContent)
     expect(serialized).not.toMatch(/七夕|QIXI/)
     expect(serialized).not.toContain('TO' + 'DO')

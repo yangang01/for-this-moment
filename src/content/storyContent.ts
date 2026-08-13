@@ -33,6 +33,9 @@ export const storyContent = {
     '但看到你的消息，',
     '我会尽量认真接住。',
   ],
+  privateReplyLabel: '只给你看的最后一句',
+  collectReplyLabel: '收好这句话',
+  collectedReplyLabel: '这句话，会留在这里',
 } as const
 
 export const replyCount = storyContent.replies.length
