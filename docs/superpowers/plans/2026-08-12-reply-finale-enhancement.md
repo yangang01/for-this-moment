@@ -531,7 +531,159 @@ git add src/content/storyContent.ts src/acts/FinaleAct.vue src/components/Privat
 git commit -m "feat: reveal the final message inside the response core"
 ```
 
-### Task 5: Verify the complete experience and publish
+### Task 5: Prevent the later chapters from auto-skipping
+
+**Files:**
+- Create: `src/experience/manualProgression.ts`
+- Create: `tests/manual-progression.test.ts`
+- Modify: `src/acts/OrbitAct.vue`
+- Modify: `src/acts/ConfessionAct.vue`
+- Modify: `src/acts/DeclarationAct.vue`
+- Modify: `src/acts/FinaleAct.vue`
+- Modify: `src/experience/finaleSequence.ts`
+- Modify: `tests/finale-sequence.test.ts`
+- Modify: `src/styles/orbit.css`
+- Modify: `src/styles/confession.css`
+- Modify: `src/styles/declaration.css`
+- Modify: `src/styles/finale.css`
+
+- [ ] **Step 1: Write failing tests for explicit continuation**
+
+Create `tests/manual-progression.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest'
+import { continuationReadyAt } from '../src/experience/manualProgression'
+
+describe('manual chapter progression', () => {
+  it('only exposes continuation after the current reveal has settled', () => {
+    expect(continuationReadyAt(699, 700)).toBe(false)
+    expect(continuationReadyAt(700, 700)).toBe(true)
+    expect(continuationReadyAt(30_000, 700)).toBe(true)
+  })
+})
+```
+
+Replace the elapsed-to-stage table in `tests/finale-sequence.test.ts` with:
+
+```ts
+it.each([
+  ['collapse', 'flower'],
+  ['flower', 'core'],
+  ['core', 'copy'],
+  ['copy', 'copy'],
+] as const)('advances %s to %s only when requested', (stage, next) => {
+  expect(nextFinaleStage(stage)).toBe(next)
+})
+
+it('marks each finale animation ready without advancing its stage', () => {
+  expect(finaleStageReadyAt('collapse', 899)).toBe(false)
+  expect(finaleStageReadyAt('collapse', 900)).toBe(true)
+  expect(finaleStageReadyAt('flower', 1300)).toBe(true)
+  expect(finaleStageReadyAt('core', 1500)).toBe(true)
+})
+```
+
+- [ ] **Step 2: Run the tests and verify the new APIs are missing**
+
+Run:
+
+```bash
+pnpm vitest run tests/manual-progression.test.ts tests/finale-sequence.test.ts
+```
+
+Expected: FAIL because `manualProgression`, `nextFinaleStage`, and `finaleStageReadyAt` do not exist.
+
+- [ ] **Step 3: Implement the timing gates without automatic transitions**
+
+Create `src/experience/manualProgression.ts`:
+
+```ts
+export const continuationReadyAt = (elapsedMs: number, minimumMs: number) =>
+  elapsedMs >= Math.max(0, minimumMs)
+```
+
+Replace `finaleStageAt()` in `src/experience/finaleSequence.ts` with:
+
+```ts
+const stageMinimumMs: Record<FinaleStage, number> = {
+  collapse: 900,
+  flower: 1300,
+  core: 1500,
+  copy: 0,
+}
+
+export const finaleStageReadyAt = (stage: FinaleStage, elapsedMs: number) =>
+  elapsedMs >= stageMinimumMs[stage]
+
+export const nextFinaleStage = (stage: FinaleStage): FinaleStage =>
+  stage === 'collapse' ? 'flower' : stage === 'flower' ? 'core' : 'copy'
+```
+
+- [ ] **Step 4: Replace chapter completion timers with explicit buttons**
+
+For `OrbitAct`, keep the reveal animation timer only to set `continueReady`; do not emit `complete` from it. Add a “继续往前” button that emits `complete` once and remains absent until 700 ms after reveal.
+
+For `ConfessionAct`, the fifth star still completes the chain, but its 1,800 ms timer only sets `continueReady`. Add “把这句话说出口”, and emit the final `repair` payload only from that button.
+
+For `DeclarationAct`, sending still reveals `declarationAfter`, but its 1,800 ms timer only sets `continueReady`. Add “看看最后的心意”, and emit `complete` only from that button.
+
+All three continue functions must guard against early and repeated calls:
+
+```ts
+function continueStory() {
+  if (!continueReady.value || continued.value) return
+  continued.value = true
+  emit('complete')
+}
+```
+
+Use the existing chapter-specific event in `ConfessionAct` instead of adding a second completion event.
+
+- [ ] **Step 5: Make the finale a click-driven state machine**
+
+In `FinaleAct`, replace computed `stage = finaleStageAt(elapsed)` with `const stage = ref<FinaleStage>('collapse')` and track elapsed time within the current stage. `tick()` may set `stageReady`, but never changes `stage`.
+
+Replace `jumpTo()` with:
+
+```ts
+function continueFinale() {
+  if (!stageReady.value || stage.value === 'copy') return
+  stage.value = nextFinaleStage(stage.value)
+  stageElapsed.value = 0
+  stageReady.value = stage.value === 'copy'
+}
+```
+
+Bind the three existing buttons to `continueFinale`, hide them until `stageReady`, and reset to `collapse` in `replayFinale`. Preserve the existing stage-mode watcher.
+
+- [ ] **Step 6: Style continuation controls and reduced motion**
+
+Use one shared visual class, `.story-continue`, with at least a 44 px hit area, a muted gold border, and a short fade-in. Under `prefers-reduced-motion`, controls become available after the same semantic content is rendered but without motion-dependent delay.
+
+- [ ] **Step 7: Run focused tests and type checking**
+
+Run:
+
+```bash
+pnpm vitest run tests/manual-progression.test.ts tests/finale-sequence.test.ts tests/experience-machine.test.ts
+pnpm vue-tsc --noEmit
+```
+
+Expected: all focused tests and Vue type checking pass.
+
+- [ ] **Step 8: Verify waiting behavior in the browser**
+
+At mobile size, wait at least 8 seconds on each of these completed screens and confirm the chapter/stage does not change: orbit reveal, fifth repaired star, sent declaration, finale collapse, finale flower, and finale core. Click once and confirm exactly one transition occurs.
+
+- [ ] **Step 9: Commit the progression fix**
+
+```bash
+git add src/experience/manualProgression.ts src/experience/finaleSequence.ts src/acts/OrbitAct.vue src/acts/ConfessionAct.vue src/acts/DeclarationAct.vue src/acts/FinaleAct.vue src/styles/orbit.css src/styles/confession.css src/styles/declaration.css src/styles/finale.css tests/manual-progression.test.ts tests/finale-sequence.test.ts
+git commit -m "fix: keep later story moments under user control"
+```
+
+### Task 6: Verify the complete experience and publish
 
 **Files:**
 - Modify only if verification exposes a scoped defect.
